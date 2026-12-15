@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUTO-VISION // Car Logo HUD</title>
+  <style>
+    :root {
+      --bg: #040812;
+      --panel: rgba(10, 18, 34, 0.88);
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --text: #f1f5f9;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(34, 211, 238, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 90%, rgba(16, 185, 129, 0.06), transparent 40%),
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 26px 26px, 26px 26px;
+      color: var(--text);
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .container { max-width: 1060px; margin: auto; }
+
+    .hud-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(34, 211, 238, 0.25);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hud-header h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+    .hud-header h1 span { color: #e2e8f0; font-weight: 400; }
+    .hud-subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .sys-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: monospace;
+      font-size: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+    .sys-active { color: #22c55e; font-weight: 700; }
+    .sys-clock { color: #cbd5e1; border-left: 1px solid #334155; padding-left: 10px; }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      box-shadow: 0 0 15px rgba(34, 211, 238, 0.1), inset 0 0 12px rgba(34, 211, 238, 0.05);
+    }
+    .stat-box.amber {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.1), inset 0 0 12px rgba(245, 158, 11, 0.05);
+    }
+    .stat-box.green {
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.1), inset 0 0 12px rgba(16, 185, 129, 0.05);
+    }
+    .stat-label { font-size: 13px; color: #cbd5e1; font-weight: 500; }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--cyan); }
+    .stat-box.amber .stat-val { color: var(--amber); }
+    .stat-box.green .stat-val { color: #34d399; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #e2e8f0;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-title span.sub { font-size: 11px; color: var(--muted); font-family: monospace; }
+
+    .drop-zone {
+      display: block;
+      border: 1.5px dashed rgba(34, 211, 238, 0.5);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(34, 211, 238, 0.04);
+      margin-bottom: 12px;
+      transition: all 0.2s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+    }
+    .drop-zone p { margin: 0; font-size: 12.5px; color: #bae6fd; letter-spacing: 0.5px; text-transform: uppercase; }
+    input[type="file"] { display: none; }
+
+    .btn-wrap { text-align: center; margin-bottom: 12px; }
+    .scan-btn {
+      background: linear-gradient(90deg, #06b6d4, #0284c7);
+      color: #04101f;
+      border: none;
+      padding: 9px 24px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.45);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .scan-btn:hover { opacity: 0.92; }
+    .scan-btn:disabled { background: #334155; color: #94a3b8; box-shadow: none; cursor: not-allowed; }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      min-height: 220px;
+      background: #02050b;
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .viewport::before, .viewport::after {
+      content: "";
+      position: absolute;
+      width: 14px; height: 14px;
+      border-color: var(--cyan);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .viewport::before { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+    .viewport::after { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+
+    .viewport img {
+      max-width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      display: none;
+      border-radius: 4px;
+    }
+    .placeholder { font-size: 12px; color: var(--muted); font-family: monospace; }
+
+    .laser {
+      position: absolute;
+      left: 0; right: 0; height: 3px;
+      background: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan), 0 0 28px var(--cyan);
+      display: none;
+      animation: scan 1.3s linear infinite;
+      z-index: 10;
+    }
+    @keyframes scan {
+      0% { top: 0%; }
+      50% { top: 98%; }
+      100% { top: 0%; }
+    }
+
+    .right-col { display: flex; flex-direction: column; gap: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 13px; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; }
+    tr:last-child td { border-bottom: none; }
+
+    .pill {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .bar-bg {
+      flex: 1; height: 8px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+      min-width: 65px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--cyan),
+        var(--cyan) 5px,
+        #083344 5px,
+        #083344 7px
+      );
+    }
+    .bar-text { font-size: 12px; font-weight: 700; color: var(--cyan); min-width: 40px; text-align: right; }
+
+    @media (max-width: 800px) {
+      .main-grid, .telemetry-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hud-header">
+      <div>
+        <h1>AUTO-VISION <span>// Car Logo HUD</span></h1>
+        <div class="hud-subtitle">
+          YOLO-World Real-Time Emblem Telemetry • Toyota • BMW • Mercedes • Honda • Audi
+          <span class="pulse-dot"></span>
+        </div>
+      </div>
+      <div class="sys-status">
+        <span>SYSTEM: <span class="sys-active" id="sysState">ACTIVE</span></span>
+        <span class="sys-clock" id="hudClock">00:00:00</span>
+      </div>
+    </header>
+
+    <div class="telemetry-grid">
+      <div class="stat-box">
+        <span class="stat-label">Logos Detected:</span>
+        <span class="stat-val" id="statTotal">0</span>
+      </div>
+      <div class="stat-box amber">
+        <span class="stat-label">Top Brand:</span>
+        <span class="stat-val" id="statTopBrand">—</span>
+      </div>
+      <div class="stat-box green">
+        <span class="stat-label">Peak Confidence:</span>
+        <span class="stat-val" id="statPeakConf">0%</span>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Optical Scanner <span class="sub">// CAM_FEED_01</span></span>
+          <span class="sub" id="statusBadge">IDLE</span>
+        </div>
+
+        <label for="imageInput" class="drop-zone" id="dropZone">
+          <p id="fileName">Drag & Drop Media or Click to Browse</p>
+        </label>
+        <input type="file" id="imageInput" accept="image/*" onchange="handleFile(this.files[0])" />
+
+        <div class="btn-wrap">
+          <button id="detectBtn" class="scan-btn" onclick="runDetection()">Initialize Logo Scan &raquo;</button>
+        </div>
+
+        <div class="viewport">
+          <div class="laser" id="laserLine"></div>
+          <span id="placeholderText" class="placeholder">AWAITING OPTICAL INPUT...</span>
+          <img id="resultImg" alt="Scan output" />
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="panel">
+          <div class="panel-title">Brand Inventory</div>
+          <table>
+            <thead><tr><th>Brand</th><th>Detected</th><th>Status</th></tr></thead>
+            <tbody id="summaryBody">
+              <tr><td colspan="3" style="color:var(--muted);">No scan data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Detection Telemetry</div>
+          <table>
+            <thead><tr><th>Brand</th><th>Origin</th><th>Confidence %</th></tr></thead>
+            <tbody id="detailBody">
+              <tr><td colspan="3" style="color:var(--muted);">No detections yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    setInterval(() => {
+      document.getElementById("hudClock").innerText = new Date().toLocaleTimeString("en-GB");
+    }, 1000);
+
+    let selectedFile = null;
+    const dropZone = document.getElementById("dropZone");
+
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    function handleFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      document.getElementById("fileName").innerText = `LOADED: ${file.name}`;
+      document.getElementById("statusBadge").innerText = "READY";
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("placeholderText").style.display = "none";
+        const img = document.getElementById("resultImg");
+        img.src = e.target.result;
+        img.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runDetection() {
+      if (!selectedFile) return alert("Please select or drop a car photo first!");
+
+      const btn = document.getElementById("detectBtn");
+      const laser = document.getElementById("laserLine");
+      const badge = document.getElementById("statusBadge");
+
+      btn.disabled = true;
+      btn.innerText = "SCANNING...";
+      badge.innerText = "SCANNING";
+      laser.style.display = "block";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        const res = await fetch("/detect", { method: "POST", body: formData });
+        const data = await res.json();
+
+        document.getElementById("resultImg").src = data.annotated_image;
+        badge.innerText = "COMPLETE";
+
+        document.getElementById("statTotal").innerText = data.total_count;
+        if (data.detections.length > 0) {
+          document.getElementById("statTopBrand").innerText = data.detections[0].name;
+          document.getElementById("statPeakConf").innerText = `${data.detections[0].confidence}%`;
+        } else {
+          document.getElementById("statTopBrand").innerText = "None";
+          document.getElementById("statPeakConf").innerText = "0%";
+        }
+
+        document.getElementById("summaryBody").innerHTML = Object.entries(data.logo_summary).map(([name, count]) =>
+          `<tr><td style="color:var(--cyan);font-weight:600;">${name}</td><td>${count}</td><td><span class="pill">Verified</span></td></tr>`
+        ).join("") || "<tr><td colspan='3' style='color:var(--muted);'>No logos detected</td></tr>";
+
+        document.getElementById("detailBody").innerHTML = data.detections.map(d =>
+          `<tr>
+            <td style="color:var(--cyan);font-weight:600;">${d.name}</td>
+            <td style="color:#cbd5e1;">${d.origin}</td>
+            <td>
+              <div class="bar-wrap">
+                <div class="bar-bg"><div class="bar-fill" style="width:${d.confidence}%"></div></div>
+                <span class="bar-text">${d.confidence}%</span>
+              </div>
+            </td>
+          </tr>`
+        ).join("") || "<tr><td colspan='3' style='color:var(--muted);'>No detections yet</td></tr>";
+
+      } catch (err) {
+        alert("Error running detection. Make sure app.py is running.");
+        badge.innerText = "ERROR";
+      } finally {
+        laser.style.display = "none";
+        btn.disabled = false;
+        btn.innerHTML = "Initialize Logo Scan &raquo;";
+      }
+    }
+  </script>
+</body>
+</html>
